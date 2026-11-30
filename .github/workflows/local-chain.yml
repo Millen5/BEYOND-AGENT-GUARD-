@@ -1,0 +1,36 @@
+name: Local blockchain smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Run contract tests
+        run: forge test -vv
+      - name: Deploy and exercise local contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          anvil --chain-id 97 --host 127.0.0.1 > /tmp/anvil.log 2>&1 &
+          trap 'kill $!' EXIT
+          RPC=http://127.0.0.1:8545
+          for i in {1..30}; do cast chain-id --rpc-url "$RPC" && break; sleep 1; done
+          test "$(cast chain-id --rpc-url "$RPC")" = 97
+          A=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+          B=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+          MOCK=$(forge create contracts/testnet/MockAgentIdentity.sol:MockAgentIdentity --rpc-url "$RPC" --from "$A" --unlocked --broadcast --json | jq -er .deployedTo)
+          GUARD=$(forge create contracts/AgentGuard.sol:AgentGuard --constructor-args "$MOCK" --rpc-url "$RPC" --from "$A" --unlocked --broadcast --json | jq -er .deployedTo)
+          cast send "$MOCK" 'claimTestIdentity()' --from "$A" --unlocked --rpc-url "$RPC"
+          cast send "$MOCK" 'claimTestIdentity()' --from "$B" --unlocked --rpc-url "$RPC"
+          cast send "$GUARD" 'recordAssessment(bytes32,uint8)' "$(cast keccak one)" 1 --from "$A" --unlocked --rpc-url "$RPC"
+          cast send "$GUARD" 'recordAssessment(bytes32,uint8)' "$(cast keccak two)" 2 --from "$A" --unlocked --rpc-url "$RPC"
+          test "$(cast call "$GUARD" 'uniqueReceiptHolders()(uint256)' --rpc-url "$RPC")" = 1
+          cast send "$GUARD" 'recordAssessment(bytes32,uint8)' "$(cast keccak one)" 1 --from "$B" --unlocked --rpc-url "$RPC"
+          test "$(cast call "$GUARD" 'uniqueReceiptHolders()(uint256)' --rpc-url "$RPC")" = 2
+          echo 'Local deployment and distinct holder checks passed.'
