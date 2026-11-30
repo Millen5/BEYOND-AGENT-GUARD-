@@ -22,6 +22,19 @@ jobs:
         with:
           node-version: '22'
       - run: node --test web/*.test.mjs
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+      - run: forge build
+      - name: Generate read-only creation preview artifact
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const a=JSON.parse(fs.readFileSync('out/AgentGuard.sol/AgentGuard.json','utf8'));
+          const registry='60b9262456de011f7d15a54cdd8c48baaa8b022f';
+          const bytecode=a.bytecode.object;
+          if(!/^0x(?:[0-9a-f]{2})+$/i.test(bytecode)) throw Error('Invalid bytecode');
+          fs.writeFileSync('web/creation-preview.json',JSON.stringify({chainId:56,registry:'0x'+registry,data:bytecode+registry.padStart(64,'0'),commit:process.env.GITHUB_SHA}));
+          JS
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
