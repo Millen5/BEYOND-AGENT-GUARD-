@@ -1,0 +1,43 @@
+name: Unsigned deployment package
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deployment-package.yml'
+      - 'contracts/**'
+      - 'foundry.toml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+      - run: forge build
+      - name: Prepare unsigned creation data
+        run: |
+          set -euo pipefail
+          mkdir -p deployment-package
+          export BYTECODE=$(forge inspect contracts/AgentGuard.sol:AgentGuard bytecode)
+          export REGISTRY=0x60b9262456de011f7d15a54cdd8c48baaa8b022f
+          python3 - <<'PY'
+          import os,json,hashlib
+          from pathlib import Path
+          bytecode=os.environ["BYTECODE"]
+          registry=os.environ["REGISTRY"]
+          assert bytecode.startswith("0x")
+          data=bytecode+registry[2:].rjust(64,"0")
+          raw=bytes.fromhex(data[2:])
+          p=Path("deployment-package")
+          (p/"unsigned-creation.json").write_text(json.dumps({"chainId":56,"to":None,"value":"0x0","data":data,"registry":registry,"commit":os.environ["GITHUB_SHA"],"sha256":hashlib.sha256(raw).hexdigest(),"status":"unsigned-not-broadcast"},indent=2))
+          (p/"README.txt").write_text("Review registry against official documentation before signing. This is contract creation data, not a transfer. Use a trusted signer supporting contract creation. No private keys or credentials required to generate this package. No deployment performed.")
+          PY
+          cp out/AgentGuard.sol/AgentGuard.json deployment-package/compiled-contract.json
+          forge --version > deployment-package/toolchain.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-agentguard-deployment
+          path: deployment-package/
+          retention-days: 7
