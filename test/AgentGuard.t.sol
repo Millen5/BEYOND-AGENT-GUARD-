@@ -9,6 +9,11 @@ contract Actor {
  function record(AgentGuard g,bytes32 d,uint8 r) external {g.recordAssessment(d,r);}
 }
 contract AgentGuardTest {
+ function testUniqueHolders() public {
+  MockIdentity m=new MockIdentity(); AgentGuard g=new AgentGuard(address(m)); Actor a=new Actor(); Actor b=new Actor(); m.grant(address(a)); m.grant(address(b));
+  require(g.uniqueReceiptHolders()==0); a.record(g,keccak256("one"),1); a.record(g,keccak256("two"),2); require(g.uniqueReceiptHolders()==1); b.record(g,keccak256("one"),1); require(g.uniqueReceiptHolders()==2);
+ }
+
  function testHolderAndDuplicate() public {
   MockIdentity m=new MockIdentity(); AgentGuard g=new AgentGuard(address(m)); m.grant(address(this));
   bytes32 d=keccak256("demo"); g.recordAssessment(d,1);
