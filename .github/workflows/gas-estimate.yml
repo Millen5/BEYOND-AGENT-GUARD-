@@ -1,0 +1,44 @@
+name: Mainnet gas estimate
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/gas-estimate.yml'
+      - 'contracts/AgentGuard.sol'
+permissions:
+  contents: read
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge build
+      - name: Estimate only - no signing or broadcast
+        shell: bash
+        run: |
+          set -euo pipefail
+          export RPC=https://bsc-dataseed.bnbchain.org
+          export REGISTRY=0x60b9262456de011f7d15a54cdd8c48baaa8b022f
+          export BYTECODE=$(forge inspect contracts/AgentGuard.sol:AgentGuard bytecode)
+          python3 - <<'PY'
+          import os,json,urllib.request
+          from decimal import Decimal
+          def rpc(method,params):
+              body=json.dumps(dict(jsonrpc="2.0",id=1,method=method,params=params)).encode()
+              req=urllib.request.Request(os.environ["RPC"],data=body,headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  result=json.load(response)
+              if "error" in result: raise RuntimeError(result["error"])
+              return result["result"]
+          assert int(rpc("eth_chainId",[]),16)==56
+          registry=os.environ["REGISTRY"]
+          assert rpc("eth_getCode",[registry,"latest"])!="0x"
+          data=os.environ["BYTECODE"]+registry[2:].rjust(64,"0")
+          gas=int(rpc("eth_estimateGas",[{"data":data,"value":"0x0"}]),16)
+          price=int(rpc("eth_gasPrice",[]),16)
+          fee=Decimal(gas*price)/Decimal(10**18)
+          lines=f"Estimated gas units: {gas}\nGas price (wei): {price}\nEstimated deployment fee (BNB): {fee}\nWith 30% planning buffer (BNB): {fee*Decimal('1.3')}\nRead-only estimate; not a quote or broadcast."
+          print(lines)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f: f.write("## Deployment estimate\n\n"+lines.replace("\n","  \n")+"\n")
+          PY
