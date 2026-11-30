@@ -12,11 +12,13 @@ for(const id of ["from","to","value","data","limit","allow"])el(id).addEventList
 import {assessAgentTransaction} from "./agent.mjs";
 import {previewReceipt} from "./receipt-preview.mjs";
 let revision=0;
-for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>revision++);
-el("full").addEventListener("click",()=>action("full","fullresult",async()=>{const current=revision;const t=tx();const r=await assessAgentTransaction(t,{maxNativeWei:el("limit").value.trim(),allowedDestinations:el("allow").value.split(",").map(x=>x.trim()).filter(Boolean).map(address)});let preview="Receipt preview unavailable.";try{const p=await previewReceipt(r);preview="UNSIGNED RECEIPT PREVIEW\nHolder: "+p.holder+"\nRisk: "+p.risk+"/3\nMethod: "+p.method+"\nNo on-chain recording or execution authorized.";}catch{}if(current!==revision||JSON.stringify(t)!==JSON.stringify(tx()))return "Inputs changed. Run assessment again.";return ["SECURITY ASSESSMENT", "Decision: "+r.assessment.decision, "Risk: "+r.assessment.report.risk+"/3", "Identity: "+r.identity.status, "Simulation: "+r.simulation.status, "Policy violations: "+r.assessment.violations.length, ...r.assessment.violations, "Manual review required. No execution authorized.", "Receipt digest: "+r.evidence.digest, "Receipt: local self-attested; not recorded on-chain.", "Simulation does not guarantee safety.",preview].join("\n")}));
+let pendingReceipt=null;
+function clearReceipt(){pendingReceipt=null;if(el("prepareReceipt"))el("prepareReceipt").disabled=true;if(el("receiptStatus"))el("receiptStatus").textContent="";}
+for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{revision++;clearReceipt()});
+el("full").addEventListener("click",()=>action("full","fullresult",async()=>{clearReceipt();const current=revision;const t=tx();const r=await assessAgentTransaction(t,{maxNativeWei:el("limit").value.trim(),allowedDestinations:el("allow").value.split(",").map(x=>x.trim()).filter(Boolean).map(address)});let eligible=null;let preview="Receipt preview unavailable.";try{const p=await previewReceipt(r);eligible=p;preview="UNSIGNED RECEIPT PREVIEW\nHolder: "+p.holder+"\nRisk: "+p.risk+"/3\nMethod: "+p.method+"\nNo on-chain recording or execution authorized.";}catch{}if(current!==revision||JSON.stringify(t)!==JSON.stringify(tx()))return "Inputs changed. Run assessment again.";pendingReceipt=eligible;if(el("prepareReceipt"))el("prepareReceipt").disabled=!eligible;return ["SECURITY ASSESSMENT", "Decision: "+r.assessment.decision, "Risk: "+r.assessment.report.risk+"/3", "Identity: "+r.identity.status, "Simulation: "+r.simulation.status, "Policy violations: "+r.assessment.violations.length, ...r.assessment.violations, "Manual review required. No execution authorized.", "Receipt digest: "+r.evidence.digest, "Receipt: local self-attested; not recorded on-chain.", "Simulation does not guarantee safety.",preview].join("\n")}));
 for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{el("fullresult").textContent=""});
 
-function demo(risky){revision++;el("from").value="0x"+"1".repeat(40);el("to").value="0x"+"2".repeat(40);el("value").value=risky?"0":"1000000000000000";el("limit").value="1000000000000000";el("allow").value="";el("data").value=risky?"0x095ea7b3"+"0".repeat(24)+"3".repeat(40)+"f".repeat(64):"0x";for(const id of ["identity","simulation","chain","fullresult"])el(id).textContent="";el("scan").dispatchEvent(new Event("submit",{cancelable:true}));el("result").scrollIntoView({block:"center"})}
+function demo(risky){revision++;clearReceipt();el("from").value="0x"+"1".repeat(40);el("to").value="0x"+"2".repeat(40);el("value").value=risky?"0":"1000000000000000";el("limit").value="1000000000000000";el("allow").value="";el("data").value=risky?"0x095ea7b3"+"0".repeat(24)+"3".repeat(40)+"f".repeat(64):"0x";for(const id of ["identity","simulation","chain","fullresult"])el(id).textContent="";el("scan").dispatchEvent(new Event("submit",{cancelable:true}));el("result").scrollIntoView({block:"center"})}
 el("demoRisk").addEventListener("click",()=>demo(true));el("demoReview").addEventListener("click",()=>demo(false));
 
 if(el("demoStatus"))el("demoStatus").textContent="Security engine ready. Choose a demo.";
@@ -40,4 +42,11 @@ if(el("refreshCount"))el("refreshCount").addEventListener("click",()=>action("re
  const count=await rpc("eth_call",[{to:contract,data:"0x6fd0a489"},"latest"]);
  if(!/^0x[0-9a-f]{64}$/i.test(count))throw Error("Invalid count response");
  return BigInt(count).toString()+" / 30 distinct historical receipt holders. Self-attested receipts; not independent safety certifications or proof of contest eligibility.";
+}));
+
+if(el("prepareReceipt"))el("prepareReceipt").addEventListener("click",()=>action("prepareReceipt","receiptStatus",async()=>{
+ const p=pendingReceipt;const current=revision;if(!p)throw Error("Run eligible assessment first");
+ const identity=await verifyAgent(p.holder);if(!identity.hasAgentId)throw Error("Agent ID required");
+ if(current!==revision||p!==pendingReceipt)throw Error("Assessment changed");
+ return ["UNSIGNED SECURITY RECEIPT","Contract: 0x2841B46a87189676DF8A62F763149f318f350887","Holder: "+p.holder,"Digest: "+p.digest,"Risk: "+p.risk,"Native value: 0 BNB","Method: "+p.method,"No transaction sent. Recording requires separate wallet confirmation and gas."].join("\\n").replaceAll("\\n","\n");
 }));
