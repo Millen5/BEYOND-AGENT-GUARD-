@@ -8,7 +8,7 @@ export async function assessAgentTransaction(tx,policy={},deps={verifyAgent,simu
  if(identity.status==="holder"&&assessment.decision!=="BLOCK"){
   try{simulation=await deps.simulate(tx);}catch{simulation={status:"failed-or-unavailable"};}
  }
- const decision=assessment.decision==="BLOCK"||identity.status!=="holder"?"BLOCK":"REVIEW";
- const final={...assessment,decision,violations:[...assessment.violations,...(identity.status!=="holder"?["Agent ID ownership not verified."]:[])],explanation:decision==="BLOCK"?"Do not sign. Resolve the listed violations.":"Manual review required; no authorization to execute."};
+ const decision=assessment.decision==="BLOCK"||identity.status!=="holder"||simulation.status!=="call-completed"?"BLOCK":"REVIEW";
+ const final={...assessment,decision,violations:[...assessment.violations,...(identity.status!=="holder"?["Agent ID ownership not verified."]:[]),...(simulation.status==="failed-or-unavailable"?["Simulation failed or unavailable."]:[])],explanation:decision==="BLOCK"?"Do not sign. Resolve the listed violations.":"Manual review required; no authorization to execute."};
  return {version:1,identity,simulation,assessment:final,evidence:await deps.evidence(tx,final),executionAuthorized:false};
 }
