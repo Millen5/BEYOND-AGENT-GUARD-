@@ -17,3 +17,12 @@ function demo(risky){el("from").value="0x"+"1".repeat(40);el("to").value="0x"+"2
 el("demoRisk").addEventListener("click",()=>demo(true));el("demoReview").addEventListener("click",()=>demo(false));
 
 if(el("demoStatus"))el("demoStatus").textContent="Security engine ready. Choose a demo.";
+
+import {connectWallet} from "./wallet.mjs";
+if(el("connectWallet")){
+ const provider=window.ethereum;
+ let generation=0;
+ const clear=()=>{generation++;el("from").value="";el("from").dispatchEvent(new Event("input"));el("walletStatus").textContent="Wallet changed or disconnected. Reconnect to continue."};
+ if(provider?.on){provider.on("accountsChanged",clear);provider.on("chainChanged",clear);provider.on("disconnect",clear)}
+ el("connectWallet").addEventListener("click",async()=>{el("connectWallet").disabled=true;const current=++generation;try{const account=await connectWallet(provider);if(current!==generation)return;el("from").value=account;el("from").dispatchEvent(new Event("input"));el("walletStatus").textContent="Address loaded: "+account+" (no signing)."}catch(e){if(current===generation)el("walletStatus").textContent=e.message||"Connection failed."}finally{el("connectWallet").disabled=false}});
+}
