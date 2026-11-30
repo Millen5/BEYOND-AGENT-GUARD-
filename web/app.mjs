@@ -29,3 +29,15 @@ if(el("connectWallet")){
  if(provider?.on){provider.on("accountsChanged",clear);provider.on("chainChanged",clear);provider.on("disconnect",clear)}
  el("connectWallet").addEventListener("click",async()=>{el("connectWallet").disabled=true;const current=++generation;try{const account=await connectWallet(provider);if(current!==generation)return;el("from").value=account;el("from").dispatchEvent(new Event("input"));el("walletStatus").textContent="Address loaded: "+account+" (no signing)."}catch(e){if(current===generation)el("walletStatus").textContent=e.message||"Connection failed."}finally{el("connectWallet").disabled=false}});
 }
+
+// Mainnet adoption: read only, never infer zero from an RPC failure.
+if(el("refreshCount"))el("refreshCount").addEventListener("click",()=>action("refreshCount","holderCount",async()=>{
+ const contract="0x2841b46a87189676df8a62f763149f318f350887";
+ if(BigInt(await rpc("eth_chainId",[]))!==56n)throw Error("Wrong chain");
+ const code=await rpc("eth_getCode",[contract,"latest"]);if(!/^0x(?:[0-9a-f]{2})+$/i.test(code))throw Error("Contract unavailable");
+ const registry=await rpc("eth_call",[{to:contract,data:"0x7b103999"},"latest"]);
+ if(registry.toLowerCase()!=="0x"+"0".repeat(24)+"60b9262456de011f7d15a54cdd8c48baaa8b022f")throw Error("Registry mismatch");
+ const count=await rpc("eth_call",[{to:contract,data:"0x6fd0a489"},"latest"]);
+ if(!/^0x[0-9a-f]{64}$/i.test(count))throw Error("Invalid count response");
+ return BigInt(count).toString()+" / 30 distinct historical receipt holders. Self-attested receipts; not independent safety certifications or proof of contest eligibility.";
+}));
