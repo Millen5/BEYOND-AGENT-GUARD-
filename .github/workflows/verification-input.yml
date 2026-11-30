@@ -1,0 +1,24 @@
+name: Export BscScan verification input
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verification-input.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b95a2a090c737dcdeb90cddaecb355f85255fdc3
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Export standard JSON
+        run: |
+          forge verify-contract --chain 56 --show-standard-json-input --constructor-args 00000000000000000000000060b9262456de011f7d15a54cdd8c48baaa8b022f 0x2841B46a87189676DF8A62F763149f318f350887 contracts/AgentGuard.sol:AgentGuard > AgentGuard-standard-input.json
+          python3 -c 'import json; d=json.load(open("AgentGuard-standard-input.json")); assert d["language"]=="Solidity"; assert all("content" in s for s in d["sources"].values())'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentGuard-verification
+          path: AgentGuard-standard-input.json
