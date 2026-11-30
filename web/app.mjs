@@ -51,9 +51,9 @@ if(el("prepareReceipt"))el("prepareReceipt").addEventListener("click",()=>action
  return ["UNSIGNED SECURITY RECEIPT","Contract: 0x2841B46a87189676DF8A62F763149f318f350887","Holder: "+p.holder,"Digest: "+p.digest,"Risk: "+p.risk,"Native value: 0 BNB","Method: "+p.method,"No transaction sent. Recording requires separate wallet confirmation and gas."].join("\\n").replaceAll("\\n","\n");
 }));
 
-// Explicit manual recording via verified explorer; never broadcast from dashboard.
+// Manual recording via verified explorer. No dashboard broadcast.
 if(el("prepareReceipt")){
- const link=document.createElement("a");link.href="https://bscscan.com/address/0x2841B46a87189676DF8A62F763149f318f350887#writeContract";link.textContent="Open verified contract to record receipt";link.hidden=true;el("receiptStatus").after(link);
+ const link=document.createElement("a");link.href="https://bscscan.com/address/0x2841B46a87189676DF8A62F763149f318f350887#writeContract";link.textContent="Open BscScan — Record Security Receipt";link.hidden=true;el("receiptStatus").after(link);
  const copy=document.createElement("button");copy.type="button";copy.textContent="Copy receipt digest";copy.hidden=true;link.after(copy);
  const hide=()=>{link.hidden=true;copy.hidden=true;};
  for(const id of ["from","to","value","data","limit","allow","full","demoRisk","demoReview","connectWallet"])el(id).addEventListener(["from","to","value","data","limit","allow"].includes(id)?"input":"click",hide);
