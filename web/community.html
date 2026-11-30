@@ -1,4 +1,18 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Guard | Community</title>
 <style>body{font:16px system-ui;background:#101827;color:#edf2fa;padding:24px;margin:0}main{max-width:540px;margin:auto}section{background:#1d293b;border-radius:16px;padding:20px;margin:18px 0}h1{font-size:28px}strong{font-size:40px}a{color:#f0b90b}small{color:#bac6d8}progress{width:100%;accent-color:#f0b90b}</style>
-<main><h1>BEYOND AGENT GUARD</h1><h2>Community adoption</h2><section><small>Planning target: 30 distinct Agent ID wallets</small><p><strong>— / 30</strong></p><p>On-chain count unavailable</p><p>Mainnet contract: Not deployed</p></section><section><h3>How participation will be counted</h3><p>Each address that records its first assessment while holding an Agent ID counts once in the deployed contract. Repeated receipts do not increase this count.</p><p>Test activity is excluded. Address counts are not proof of unique people or official contest eligibility.</p></section><section><h3>Participation status</h3><p>On-chain receipt recording is not yet available. No wallet connection or payment is required to view this page.</p><a href="./">Open security assessment dashboard</a></section></main></html>
+<main><h1>BEYOND AGENT GUARD</h1><h2>Community adoption</h2><section><small>Planning target: 30 distinct Agent ID wallets</small><p><strong id="count">— / 30</strong></p><p id="status" aria-live="polite">On-chain count unavailable</p><p id="contract">Mainnet contract: Not deployed</p></section><section><h3>How participation will be counted</h3><p>Each address that records its first assessment while holding an Agent ID counts once in the deployed contract. Repeated receipts do not increase this count.</p><p>Test activity is excluded. Address counts are not proof of unique people or official contest eligibility.</p></section><section><h3>Participation status</h3><p>On-chain receipt recording is not yet available. No wallet connection or payment is required to view this page.</p><a href="./">Open security assessment dashboard</a></section></main><script type="module">
+import {readCommunity} from "./community.mjs";
+// Activate only after independent deployment and runtime verification.
+const config=Object.freeze({contract:null});
+try {
+ const result=await readCommunity(config);
+ if(result.status==="available"){
+ document.getElementById("count").textContent=result.count+" / 30";
+ document.getElementById("status").textContent="Distinct receipt-recording addresses (not official contest count)";
+ document.getElementById("contract").textContent="Mainnet contract: "+result.contract;
+ }
+}catch{
+ document.getElementById("status").textContent="Verification unavailable; no count displayed.";
+}
+</script></html>
