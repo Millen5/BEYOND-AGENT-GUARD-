@@ -13,5 +13,7 @@ import {assessAgentTransaction} from "./agent.mjs";
 el("full").addEventListener("click",()=>action("full","fullresult",async()=>{const t=tx();const r=await assessAgentTransaction(t,{maxNativeWei:el("limit").value.trim(),allowedDestinations:el("allow").value.split(",").map(x=>x.trim()).filter(Boolean).map(address)});if(JSON.stringify(t)!==JSON.stringify(tx()))return "Inputs changed. Run assessment again.";return JSON.stringify(r,null,2)}));
 for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{el("fullresult").textContent=""});
 
-function demo(risky){el("from").value="0x"+"1".repeat(40);el("to").value="0x"+"2".repeat(40);el("value").value=risky?"0":"1000000000000000";el("limit").value="1000000000000000";el("allow").value="";el("data").value=risky?"0x095ea7b3"+"0".repeat(24)+"3".repeat(40)+"f".repeat(64):"0x";for(const id of ["identity","simulation","chain","fullresult"])el(id).textContent="";el("scan").requestSubmit()}
+function demo(risky){el("from").value="0x"+"1".repeat(40);el("to").value="0x"+"2".repeat(40);el("value").value=risky?"0":"1000000000000000";el("limit").value="1000000000000000";el("allow").value="";el("data").value=risky?"0x095ea7b3"+"0".repeat(24)+"3".repeat(40)+"f".repeat(64):"0x";for(const id of ["identity","simulation","chain","fullresult"])el(id).textContent="";el("scan").dispatchEvent(new Event("submit",{cancelable:true}));el("result").scrollIntoView({block:"center"})}
 el("demoRisk").addEventListener("click",()=>demo(true));el("demoReview").addEventListener("click",()=>demo(false));
+
+if(el("demoStatus"))el("demoStatus").textContent="Security engine ready. Choose a demo.";
