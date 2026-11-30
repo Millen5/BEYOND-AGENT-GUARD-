@@ -18,7 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           anvil --chain-id 97 --host 127.0.0.1 > /tmp/anvil.log 2>&1 &
-          trap 'kill $!' EXIT
+          ANVIL_PID=$!
+          trap 'kill "$ANVIL_PID" 2>/dev/null || true' EXIT
           RPC=http://127.0.0.1:8545
           for i in {1..30}; do cast chain-id --rpc-url "$RPC" && break; sleep 1; done
           test "$(cast chain-id --rpc-url "$RPC")" = 97
@@ -26,7 +27,7 @@ jobs:
           B=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
           deploy() {
             local output address
-            output=$(forge create "$@" --rpc-url "$RPC" --from "$A" --unlocked --broadcast --color never)
+            output=$(forge create --rpc-url "$RPC" --from "$A" --unlocked --broadcast --color never "$@")
             printf '%s\n' "$output" >&2
             address=$(printf '%s\n' "$output" | awk '/^Deployed to: / {print $3}')
             [[ "$address" =~ ^0x[0-9a-fA-F]{40}$ ]] || return 1
