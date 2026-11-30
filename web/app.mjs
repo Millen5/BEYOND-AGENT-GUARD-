@@ -8,3 +8,7 @@ el("verify").addEventListener("click",()=>action("verify","identity",async()=>{c
 el("simulate").addEventListener("click",()=>action("simulate","simulation",async()=>{const t=tx();const r=await simulate(t);return "Call completed for "+t.to+". "+r.warning}));
 el("check").addEventListener("click",()=>action("check","chain",async()=>{const a=address(tx().to);if(BigInt(await rpc("eth_chainId",[]))!==56n)throw Error();const code=await rpc("eth_getCode",[a,"latest"]);if(!/^0x(?:[0-9a-f]{2})*$/i.test(code))throw Error();return a+": "+(code==="0x"?"No deployed bytecode returned.":"Deployed bytecode detected.")+" This does not establish safety."}));
 for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{for(const out of ["result","identity","simulation","chain"])el(out).textContent=""});
+
+import {assessAgentTransaction} from "./agent.mjs";
+el("full").addEventListener("click",()=>action("full","fullresult",async()=>{const t=tx();const r=await assessAgentTransaction(t,{maxNativeWei:el("limit").value.trim(),allowedDestinations:el("allow").value.split(",").map(x=>x.trim()).filter(Boolean).map(address)});if(JSON.stringify(t)!==JSON.stringify(tx()))return "Inputs changed. Run assessment again.";return JSON.stringify(r,null,2)}));
+for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{el("fullresult").textContent=""});
