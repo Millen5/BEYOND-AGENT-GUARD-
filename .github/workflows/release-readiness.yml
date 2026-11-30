@@ -1,0 +1,33 @@
+name: Mainnet release readiness
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/release-readiness.yml'
+      - 'contracts/**'
+      - 'test/**'
+      - 'web/**'
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: foundry-rs/foundry-toolchain@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Smart contract tests
+        run: forge test -vv
+      - name: Security engine tests
+        run: node --test web/*.test.mjs
+      - name: Compile and fingerprint deployment bytecode
+        run: |
+          forge build
+          forge inspect contracts/AgentGuard.sol:AgentGuard bytecode > /tmp/agentguard-bytecode.txt
+          echo "## Release candidate (not deployed)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Creation bytecode text SHA256:" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum /tmp/agentguard-bytecode.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "No signing or broadcasting performed. Passing tests are not an audit." >> "$GITHUB_STEP_SUMMARY"
