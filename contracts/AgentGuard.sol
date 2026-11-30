@@ -7,6 +7,8 @@ contract AgentGuard {
     struct Receipt { bytes32 digest; uint64 timestamp; uint8 risk; }
     mapping(address => Receipt[]) private receipts;
     mapping(address => mapping(bytes32 => bool)) public recorded;
+    uint256 public uniqueReceiptHolders;
+    event FirstReceipt(address indexed holder);
     event AssessmentRecorded(address indexed holder, bytes32 indexed digest, uint8 risk);
     error InvalidRegistry(); error AgentIdRequired(); error InvalidAssessment(); error Duplicate();
     constructor(address identity) {
@@ -18,6 +20,7 @@ contract AgentGuard {
         if(digest==bytes32(0)||risk>3) revert InvalidAssessment();
         if(recorded[msg.sender][digest]) revert Duplicate();
         recorded[msg.sender][digest]=true;
+        if(receipts[msg.sender].length==0){uniqueReceiptHolders++; emit FirstReceipt(msg.sender);}
         receipts[msg.sender].push(Receipt(digest,uint64(block.timestamp),risk));
         emit AssessmentRecorded(msg.sender,digest,risk);
     }
