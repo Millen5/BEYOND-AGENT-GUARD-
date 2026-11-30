@@ -28,3 +28,5 @@ jobs:
           path: web
       - uses: actions/deploy-pages@v4
         id: deployment
+
+# Trigger deployment after Pages source configuration.
