@@ -4,3 +4,5 @@ const deps={verifyAgent:async()=>({hasAgentId:true,holder:a}),simulate:async()=>
 test("holder receives review, never execution authorization",async()=>{const r=await assessAgentTransaction(tx,{},deps);assert.equal(r.assessment.decision,"REVIEW");assert.equal(r.executionAuthorized,false)});
 test("unverified identity blocks",async()=>{const r=await assessAgentTransaction(tx,{}, {...deps,verifyAgent:async()=>{throw Error()}});assert.equal(r.assessment.decision,"BLOCK");assert.equal(r.simulation.status,"not-run")});
 test("policy violation skips simulation",async()=>{const r=await assessAgentTransaction({...tx,value:"1"},{},deps);assert.equal(r.assessment.decision,"BLOCK");assert.equal(r.simulation.status,"not-run")});
+
+test("failed simulation blocks",async()=>{const r=await assessAgentTransaction(tx,{}, {...deps,simulate:async()=>{throw Error()}});assert.equal(r.assessment.decision,"BLOCK")});
