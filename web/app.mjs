@@ -34,14 +34,14 @@ if(el("connectWallet")){
 
 // Mainnet adoption: read only, never infer zero from an RPC failure.
 if(el("refreshCount"))el("refreshCount").addEventListener("click",()=>action("refreshCount","holderCount",async()=>{
- const contract="0x2841b46a87189676df8a62f763149f318f350887";
+ if(el("adoptionNumber"))el("adoptionNumber").textContent="— / 30";if(el("adoptionProgress"))el("adoptionProgress").removeAttribute("value");const contract="0x2841b46a87189676df8a62f763149f318f350887";
  if(BigInt(await rpc("eth_chainId",[]))!==56n)throw Error("Wrong chain");
  const code=await rpc("eth_getCode",[contract,"latest"]);if(!/^0x(?:[0-9a-f]{2})+$/i.test(code))throw Error("Contract unavailable");
  const registry=await rpc("eth_call",[{to:contract,data:"0x7b103999"},"latest"]);
  if(registry.toLowerCase()!=="0x"+"0".repeat(24)+"60b9262456de011f7d15a54cdd8c48baaa8b022f")throw Error("Registry mismatch");
  const count=await rpc("eth_call",[{to:contract,data:"0x6fd0a489"},"latest"]);
  if(!/^0x[0-9a-f]{64}$/i.test(count))throw Error("Invalid count response");
- return BigInt(count).toString()+" / 30 distinct historical receipt holders. Self-attested receipts; not independent safety certifications or proof of contest eligibility.";
+ const n=BigInt(count);if(el("adoptionNumber"))el("adoptionNumber").textContent=n.toString()+" / 30";if(el("adoptionProgress"))el("adoptionProgress").value=Number(n>30n?30n:n);return n.toString()+" / 30 distinct historical receipt holders. Self-attested receipts; not independent safety certifications or proof of contest eligibility.";
 }));
 
 if(el("prepareReceipt"))el("prepareReceipt").addEventListener("click",()=>action("prepareReceipt","receiptStatus",async()=>{
