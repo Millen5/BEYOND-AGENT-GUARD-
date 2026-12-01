@@ -1,2 +1,30 @@
 *{box-sizing:border-box}body{margin:0;background:#09121e;color:#e8eef5;font:16px system-ui,sans-serif}header{padding:20px 5%;border-bottom:1px solid #29394a;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}header span,small{color:#69dbc4;font-size:12px;letter-spacing:1.5px}main{max-width:850px;margin:auto;padding:24px}.hero{padding:36px 0}h1{font-size:clamp(36px,7vw,64px);line-height:1.05;margin:15px 0}p,footer{color:#aab9c9;line-height:1.6}.panel{border:1px solid #29394a;border-radius:16px;background:#101e2d;padding:24px;margin-bottom:20px}label{display:block;margin:16px 0;color:#c4d1de}input,textarea{display:block;width:100%;margin-top:8px;padding:12px;background:#09121e;color:white;border:1px solid #415468;border-radius:8px;font:inherit}button{background:#69dbc4;color:#09121e;border:0;border-radius:8px;padding:13px 20px;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f4c76a}li{margin:10px 0;overflow-wrap:anywhere}.risk3{color:#ff9a9a}.risk2{color:#ffc38b}.risk1{color:#f4d48c}footer{font-size:13px}
 #walletStatus,#identity,#simulation,#chain{overflow-wrap:anywhere} pre{white-space:pre-wrap;overflow-wrap:anywhere} 
+
+/* Responsive security console; no external assets. */
+:root{color-scheme:dark;--accent:#69dbc4;--muted:#aab9c9}
+body{background:radial-gradient(ellipse at 85% 0%,#143a3d 0,transparent 38%),#080f19}
+header{max-width:1200px;margin:auto;align-items:center;padding:22px 5%;letter-spacing:.06em}
+header strong{display:flex;align-items:center;gap:12px;font-size:15px}
+header strong:before{content:"";width:24px;height:28px;background:var(--accent);clip-path:polygon(50% 0,100% 18%,90% 72%,50% 100%,10% 72%,0 18%);flex-shrink:0}
+main{max-width:1100px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding:24px}
+.hero{grid-column:1/-1;padding:42px 30px;border:1px solid #29484b;border-radius:24px;background:linear-gradient(125deg,#102432,#101c2b 70%);position:relative;overflow:hidden}
+.hero h1{max-width:740px;letter-spacing:-.045em;color:#f2fafb}
+.hero p{max-width:600px;margin-bottom:0}
+.hero small{font-weight:700}
+.panel{margin:0;min-width:0;border-radius:20px;background:linear-gradient(150deg,#142333,#0d1927);box-shadow:0 10px 28px #0002;padding:24px}
+.panel h2{font-size:20px;letter-spacing:-.025em;margin:0 0 12px}
+.panel h2:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:10px;vertical-align:3px}
+.panel:has(#scan),.panel:has(#full){grid-column:1/-1}
+.panel:has(#check){grid-column:1/-1}
+button{min-height:44px;margin:4px 6px 4px 0;border-radius:11px;line-height:1.3;max-width:100%;white-space:normal}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:not(:disabled):hover{background:#a1f1df}
+#demoRisk,#demoReview,#verify,#simulate,#check,#refreshCount{background:#172e3b;color:#a1f1df;border:1px solid #36525c}
+input,textarea{border-radius:11px;background:#091420;min-height:46px;font-size:16px}
+a{color:#83e6d3;text-underline-offset:3px;overflow-wrap:anywhere}
+#holderCount,#result:not(:empty),#fullresult:not(:empty),#receiptStatus:not(:empty){padding:15px;border:1px solid #344b59;background:#091420;border-radius:12px;overflow-wrap:anywhere}
+#holderCount{font-variant-numeric:tabular-nums}
+pre{font-size:13px;line-height:1.6}
+footer{grid-column:1/-1;text-align:center;padding:18px 0}
+@media(max-width:640px){header{padding:18px 20px;gap:8px}header span{font-size:10px}main{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}.hero{padding:30px 20px}.hero h1{font-size:42px}.panel{padding:20px}button{width:100%;margin:5px 0}.panel h2{font-size:19px}}
