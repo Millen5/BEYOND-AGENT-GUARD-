@@ -28,3 +28,22 @@ a{color:#83e6d3;text-underline-offset:3px;overflow-wrap:anywhere}
 pre{font-size:13px;line-height:1.6}
 footer{grid-column:1/-1;text-align:center;padding:18px 0}
 @media(max-width:640px){header{padding:18px 20px;gap:8px}header span{font-size:10px}main{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}.hero{padding:30px 20px}.hero h1{font-size:42px}.panel{padding:20px}button{width:100%;margin:5px 0}.panel h2{font-size:19px}}
+
+:root{--accent:#b8a4ff;--muted:#a6a3b4;color-scheme:dark}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b0a10;color:#f4f2fa;font-size:15px;letter-spacing:-.015em}
+header{border-color:#26232e;letter-spacing:.08em}header span,small{color:#b8a4ff}header strong{font-size:13px;font-weight:750}
+main{max-width:1080px;gap:16px}
+.hero{background:radial-gradient(ellipse at 90% 10%,#38245d,transparent 65%),#15121f;border-color:#393047;padding:48px 36px;border-radius:26px}
+.hero h1{font-family:"Avenir Next",-apple-system,BlinkMacSystemFont,sans-serif;font-weight:700;font-size:clamp(38px,6vw,68px);letter-spacing:-.055em;line-height:1.04;color:#faf8ff}
+.hero p,p,footer{color:#aaa6b9;line-height:1.65}
+.panel{background:#15131c;border:1px solid #2c2837;box-shadow:none;border-radius:22px}
+.panel h2{font-family:"Avenir Next",-apple-system,sans-serif;font-weight:650;font-size:22px;letter-spacing:-.035em}
+.panel h2:before{width:6px;height:6px;background:#b8a4ff}
+button{font-family:inherit;font-size:14px;font-weight:650;background:#b8a4ff;color:#171025;border-radius:12px}
+button:not(:disabled):hover{background:#d1c4ff}
+#demoRisk,#demoReview,#verify,#simulate,#check,#refreshCount{background:#211b30;color:#d0c2ff;border-color:#45385e}
+label{font-size:13px;font-weight:550;color:#d1ccdf}
+input,textarea{background:#0e0c15;border-color:#393246;color:#f4f2fa}
+a{color:#c7b5ff}
+#holderCount,#result:not(:empty),#fullresult:not(:empty),#receiptStatus:not(:empty){background:#0e0c15;border-color:#393246}
+@media(max-width:640px){main{padding:16px;gap:14px}.hero{padding:32px 22px}.hero h1{font-size:42px}.panel{padding:22px}.panel h2{font-size:21px}}
