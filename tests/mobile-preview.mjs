@@ -26,7 +26,7 @@ async function setup({wallet=false,wrongChain=false,noIdentity=false,offline=fal
   const req=route.request(),url=req.url();if(url.startsWith(origin+"/"))return route.continue();
   if(req.method()==="OPTIONS")return route.fulfill({status:204,headers:{"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"content-type"}});
   if(!/^https:\/\/bsc-dataseed(?:-public)?\.bnbchain\.org\/?$|^https:\/\/bsc-dataseed\.defibit\.io\/?$/.test(url))return route.abort();
-  const q=req.postDataJSON();rpcCalls.push(q.method);assert.ok(["eth_chainId","eth_getCode","eth_call","eth_getTransactionReceipt","eth_getTransactionByHash","eth_getBlockByNumber","eth_blockNumber"].includes(q.method),"Forbidden RPC");
+  const q=req.postDataJSON();rpcCalls.push(q.method);assert.ok(["eth_chainId","eth_getCode","eth_call","eth_getTransactionReceipt","eth_getTransactionByHash","eth_getBlockByNumber","eth_blockNumber","eth_estimateGas","eth_gasPrice","eth_getBalance"].includes(q.method),"Forbidden RPC");
   if(offline)return route.abort();
   let result;
   if(q.method==="eth_chainId")result="0x38";
@@ -39,7 +39,10 @@ async function setup({wallet=false,wrongChain=false,noIdentity=false,offline=fal
   }else if(q.method==="eth_getTransactionByHash"){result={hash:trackedHash,from:tracking==="mismatch"?other:holder,to:GUARD,input:receiptData.data,value:"0x0",blockHash:"0x"+"ab".repeat(32),blockNumber:"0x64"};}
   else if(q.method==="eth_getBlockByNumber")result={hash:"0x"+"ab".repeat(32),number:"0x64"};
   else if(q.method==="eth_blockNumber")result="0x70";
-  else {const d=q.params[0].data;if(d==="0x7b103999")result="0x"+registry.slice(2).padStart(64,"0");else if(d==="0x6fd0a489")result=word(count);else if(d.startsWith("0x04f55d86")){count=1;result=word(1);}else if(d.startsWith("0x70a08231"))result=word(noIdentity?0:1);else result="0x";}
+  else if(q.method==="eth_estimateGas")result="0x186a0";
+  else if(q.method==="eth_gasPrice")result="0x3b9aca00";
+  else if(q.method==="eth_getBalance")result="0x5af3107a4000";
+  else {const d=q.params[0].data;if(d==="0x7b103999")result="0x"+registry.slice(2).padStart(64,"0");else if(d==="0x6fd0a489")result=word(count);else if(d.startsWith("0x04f55d86")){if(trackedHash&&tracking==="confirmed"){count=1;result=word(1);}else result=word(0);}else if(d.startsWith("0x70a08231"))result=word(noIdentity?0:1);else result="0x";}
   return route.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({jsonrpc:"2.0",id:1,result})});
  });
  const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));await page.goto(origin+"/");await page.getByText("Security engine ready. Choose a demo.").waitFor();return {context,page,errors,rpcCalls};
@@ -79,5 +82,12 @@ try{
  });
  await test("V2.1 mismatched sender and reverted receipt never increment count",async()=>{for(const tracking of ["mismatch","reverted"]){const {context,page}=await setup({tracking});try{await load(page);await assessment(page);await page.locator("#existingHash").fill("0x"+"cd".repeat(32));await page.locator("#trackReceipt").click();await waitText(page,"trackingStatus",tracking==="mismatch"?"Transaction mismatch":"reverted");assert.equal(await page.locator("#adoptionNumber").innerText(),"0 / 30");}finally{await context.close();}}});
  await test("V2.1 pending tracking cancellation and stale receipt clearing",async()=>{const {context,page}=await setup();try{await load(page);await assessment(page);await page.locator("#existingHash").fill("0x"+"cd".repeat(32));await page.locator("#trackReceipt").click();await waitText(page,"trackingStatus","pending");await page.locator("#stopTracking").click();await waitText(page,"trackingStatus","Tracking stopped");await page.locator("#from").fill(other);assert.equal(await page.locator("#receiptTracking").isHidden(),true);assert.equal(await page.locator("#unsignedTx").innerText(),"");assert.equal(await page.locator("#adoptionNumber").innerText(),"0 / 30");}finally{await context.close();}});
- console.log("MOBILE RESULT "+passes+"/8 passed; all wallet and receipt confirmation data simulated; no mainnet calls.");
+ await test("V2.1 receipt preflight reports estimated gas and never signs",async()=>{
+ const {context,page,errors,rpcCalls}=await setup();try{await load(page);await assessment(page);
+ await page.locator("#preflightReceipt").click();await waitText(page,"preflightStatus","preflight-passed");
+ const p=JSON.parse(await page.locator("#preflightStatus").innerText());assert.equal(p.estimatedFeeWei,"100000000000000");assert.equal(p.executionAuthorized,false);assert.ok(rpcCalls.includes("eth_estimateGas"));assert.equal(await page.locator("#adoptionNumber").innerText(),"0 / 30");
+ await page.locator("#from").fill(other);assert.equal(await page.locator("#receiptPreflight").isHidden(),true);assert.equal(await page.locator("#preflightStatus").innerText(),"");assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+ });
+ console.log("MOBILE RESULT "+passes+"/9 passed; all wallet and receipt confirmation data simulated; no mainnet calls.");
 }finally{await browser.close();await new Promise(r=>server.close(r));}
