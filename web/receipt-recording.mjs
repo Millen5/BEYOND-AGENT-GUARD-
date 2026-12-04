@@ -43,3 +43,29 @@ export async function pollReceipt(p,txHash,{read=rpc,attempts=30,intervalMs=4000
  for(let i=0;i<attempts;i++){if(cancelled())return {status:"cancelled"};const result=await checkReceipt(p,txHash,read);if(cancelled())return {status:"cancelled"};onUpdate(result);if(["confirmed","reverted"].includes(result.status))return result;if(i+1<attempts)await wait(intervalMs);}
  return {status:"timeout"};
 }
+
+// Read-only preflight of the receipt call, not the inspected original transaction.
+// Runtime was independently verified in CI; this checks current code presence and registry,
+// not a fresh exact-bytecode comparison. No authorization is inferred from the public holder.
+export async function preflightReceipt(p,read=rpc){
+ const u=unsignedReceipt(p);
+ if(qty(await read("eth_chainId",[]))!==56n)throw Error("Wrong network");
+ for(const target of [GUARD,REGISTRY]){
+  const code=await read("eth_getCode",[target,"latest"]);
+  if(typeof code!=="string"||!/^0x(?:[0-9a-f]{2})+$/i.test(code))throw Error("Contract code unavailable");
+ }
+ const registry=await read("eth_call",[{to:GUARD,data:"0x7b103999"},"latest"]);
+ if(!eq(registry,"0x"+REGISTRY.slice(2).padStart(64,"0")))throw Error("Registry mismatch");
+ const balance=await read("eth_call",[{to:REGISTRY,data:"0x70a08231"+u.from.slice(2).padStart(64,"0")},"latest"]);
+ if(!hash(balance)||BigInt(balance)===0n)throw Error("Agent ID holder required");
+ const duplicate=await read("eth_call",[{to:GUARD,data:"0x04f55d86"+u.from.slice(2).padStart(64,"0")+u.digest.slice(2)},"latest"]);
+ if(!eq(duplicate,"0x"+word(0)))throw Error("Duplicate receipt or invalid recorded response");
+ const call={from:u.from,to:u.to,data:u.data,value:u.value};
+ if(await read("eth_call",[call,"latest"])!=="0x")throw Error("Unexpected receipt simulation return");
+ const gas=qty(await read("eth_estimateGas",[call]));
+ const gasPrice=qty(await read("eth_gasPrice",[]));
+ const available=qty(await read("eth_getBalance",[u.from,"latest"]));
+ if(gas===0n||gasPrice===0n)throw Error("Invalid gas estimate");
+ const fee=gas*gasPrice;
+ return Object.freeze({status:available>=fee?"preflight-passed":"insufficient-estimated-gas-balance",estimatedGas:gas.toString(),gasPriceWei:gasPrice.toString(),estimatedFeeWei:fee.toString(),walletBalanceWei:available.toString(),executionAuthorized:false,warning:"Read-only estimates at current state; gas can change. No signing, no broadcast, no guarantee of execution."});
+}
