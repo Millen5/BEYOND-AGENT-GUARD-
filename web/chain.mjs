@@ -2,7 +2,8 @@
 export const REGISTRY="0x60b9262456de011f7d15a54cdd8c48baaa8b022f";
 export const RPC_ENDPOINTS=Object.freeze(["https://bsc-dataseed.bnbchain.org","https://bsc-dataseed-public.bnbchain.org","https://bsc-dataseed.defibit.io"]);
 export function address(a){if(typeof a!=="string"||!/^0x[0-9a-f]{40}$/i.test(a)||/^0x0{40}$/i.test(a))throw Error("Invalid address");return a.toLowerCase()}
-const READ_METHODS=new Set(["eth_chainId","eth_getCode","eth_call","eth_estimateGas"]);
+const OBJECT_METHODS=new Set(["eth_getTransactionReceipt","eth_getTransactionByHash","eth_getBlockByNumber"]);
+const READ_METHODS=new Set(["eth_chainId","eth_getCode","eth_call","eth_estimateGas","eth_blockNumber",...OBJECT_METHODS]);
 export function makeRpc({endpoints=RPC_ENDPOINTS,fetcher=(...args)=>fetch(...args),timeout=8000}={}){
  async function request(url,method,params){
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
@@ -11,7 +12,7 @@ export function makeRpc({endpoints=RPC_ENDPOINTS,fetcher=(...args)=>fetch(...arg
    if(!res.ok)throw Error("RPC HTTP failure");
    const j=await res.json();if(j?.jsonrpc!=="2.0"||j.id!==1)throw Error("Invalid RPC envelope");
    if(j.error){const e=Error("RPC call rejected: "+String(j.error.message||"unknown").slice(0,150));e.rejected=true;throw e;}
-   if(typeof j.result!=="string")throw Error("Invalid RPC result");
+   if(OBJECT_METHODS.has(method)){if(j.result!==null&&(typeof j.result!=="object"||Array.isArray(j.result)))throw Error("Invalid RPC object");}else if(typeof j.result!=="string")throw Error("Invalid RPC result");
    return j.result;
   }finally{clearTimeout(timer);}
  }
