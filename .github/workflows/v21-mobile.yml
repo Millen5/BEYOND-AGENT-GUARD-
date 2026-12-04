@@ -1,0 +1,39 @@
+name: V2.1 isolated mobile readiness
+on:
+  push:
+    branches: [v2.1-receipt-readiness]
+    paths:
+      - 'web/**'
+      - 'tests/mobile-preview.mjs'
+      - '.github/workflows/v21-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test web/*.test.mjs
+      - name: Package non-deployed preview
+        run: |
+          mkdir -p preview
+          cp web/index.html web/style.css web/app.mjs web/chain.mjs web/wallet.mjs web/agent.mjs web/policy.mjs web/risk.mjs web/receipt.mjs web/receipt-preview.mjs web/receipt-recording.mjs web/agentic-readiness.mjs preview/
+          cp docs/V21_AGENTIC_WALLET.md preview/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyond-agent-guard-v21-mobile-preview
+          path: |
+            preview/
+          retention-days: 7
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps webkit
+      - run: node tests/mobile-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v21-mobile-test-evidence
+          path: mobile-evidence/
+          retention-days: 7
