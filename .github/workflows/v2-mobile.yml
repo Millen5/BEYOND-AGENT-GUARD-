@@ -1,0 +1,35 @@
+name: V2 isolated mobile preview
+on:
+  push:
+    branches: [v2-dashboard-readiness]
+    paths:
+      - 'web/**'
+      - 'tests/mobile-preview.mjs'
+      - '.github/workflows/v2-mobile.yml'
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test web/*.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: npx playwright install --with-deps webkit
+      - run: node tests/mobile-preview.mjs
+      - name: Package non-deployed preview
+        run: |
+          mkdir -p preview
+          cp web/index.html web/style.css web/app.mjs web/chain.mjs web/wallet.mjs web/agent.mjs web/policy.mjs web/risk.mjs web/receipt.mjs web/receipt-preview.mjs preview/
+          cp docs/MOBILE_PREVIEW.md preview/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyond-agent-guard-v2-mobile-preview
+          path: |
+            preview/
+            mobile-evidence/
+          retention-days: 7
