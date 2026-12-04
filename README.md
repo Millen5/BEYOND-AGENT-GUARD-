@@ -2,7 +2,7 @@
 
 Non-custodial transaction risk inspection and Agent ID-linked assessment receipts on BNB Chain.
 
-Status: development prototype; not audited or deployed. Receipts are self-attested, not proof of safety. No private keys, token approvals or custody required.
+Status: development prototype; mainnet deployment reported at `0x2841B46a87189676DF8A62F763149f318f350887` (independent runtime verification pending). V2 branch is an undeployed read-only preview. Receipts are self-attested, not proof of safety. No private keys, token approvals or custody required.
 
 ## Milestones
 - Agent ID registry verification
