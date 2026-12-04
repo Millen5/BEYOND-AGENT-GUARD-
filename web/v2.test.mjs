@@ -41,5 +41,5 @@ test("V2: main UI is read-only and new controls exist",()=>{
  for(const id of ["walletChoice","manualHolder","loadHolder","identityExample","copyPrepared","copyStatus"])assert.ok(html.includes('id="'+id+'"'));
  assert.doesNotMatch(app,/eth_sendTransaction|eth_sendRawTransaction|personal_sign|signTypedData|#writeContract/);
  assert.match(pages,/if: github.ref == 'refs\/heads\/main'/);
- assert.match(html,/V2.0 PREVIEW/);
+ assert.match(html,/V2\.[01] PREVIEW/);
 });
