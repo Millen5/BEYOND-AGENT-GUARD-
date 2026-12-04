@@ -1,0 +1,12 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {inspectAgenticSession} from "./agentic-readiness.mjs";
+const holder="0x"+"12".repeat(20),other="0x"+"34".repeat(20);
+const status=s=>({success:true,data:{status:s}});
+const addresses=(...a)=>({success:true,data:{addresses:a}});
+const bsc=address=>({binanceChainId:"56",address});
+test("official connected response matched; only status/address/status",async()=>{const calls=[];const r=await inspectAgenticSession(holder,async k=>{calls.push(k);return k==="status"?status("CONNECTED"):addresses(bsc(holder));});assert.deepEqual(calls,["status","address","status"]);assert.equal(r.status,"connected-address-matched");assert.equal(r.executionAuthorized,false);});
+test("signed out and creating never initiate pairing",async()=>{for(const s of ["UNCONNECTED","CREATING"]){const calls=[];const r=await inspectAgenticSession(holder,async k=>{calls.push(k);return status(s);});assert.deepEqual(calls,["status"]);assert.equal(r.status,s.toLowerCase());assert.equal(r.executionAuthorized,false);}});
+test("different wallet or absent/ambiguous BSC address blocked",async()=>{for(const a of [addresses(bsc(other)),addresses({binanceChainId:"1",address:holder}),addresses(bsc(holder),bsc(other))])await assert.rejects(inspectAgenticSession(holder,async k=>k==="status"?status("CONNECTED"):a));});
+test("session change during address verification blocked",async()=>{let n=0;await assert.rejects(inspectAgenticSession(holder,async k=>k==="address"?addresses(bsc(holder)):status(n++?"UNCONNECTED":"CONNECTED")),/session changed/);});
+test("malformed status and API error blocked",async()=>{for(const a of [{success:false},status("UNKNOWN"),null])await assert.rejects(inspectAgenticSession(holder,async()=>a));});
