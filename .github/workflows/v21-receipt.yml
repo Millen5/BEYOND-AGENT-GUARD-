@@ -1,0 +1,39 @@
+name: V2.1 unsigned receipt validation
+on:
+  push:
+    branches: [v2.1-receipt-readiness]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check web/app.mjs && node --test web/*.test.mjs
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test && forge build
+      - name: Independently derive ABI selectors
+        run: |
+          test "$(cast sig 'recordAssessment(bytes32,uint8)')" = 0x47214c31
+          test "$(cast keccak 'AssessmentRecorded(address,bytes32,uint8)')" = 0x3e66ca9febf1580ee0420380009c3465f13d607119c6b6e8c62dd486ec8670f1
+          test "$(cast sig 'recorded(address,bytes32)')" = 0x04f55d86
+  independent-chain-read:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b95a2a090c737dcdeb90cddaecb355f85255fdc3
+          path: historical-source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: foundry-rs/foundry-toolchain@v1
+      - name: Recompile original deployment source
+        working-directory: historical-source
+        run: forge build --evm-version cancun
+      - name: Compare historical creation and exact runtime against two RPCs
+        run: node scripts/verify-v21-mainnet.mjs historical-source/out/AgentGuard.sol/AgentGuard.json
