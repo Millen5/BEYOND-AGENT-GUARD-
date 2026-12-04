@@ -1,12 +1,32 @@
 // Read-only RPC. No wallet signing or transaction broadcasting.
 export const REGISTRY="0x60b9262456de011f7d15a54cdd8c48baaa8b022f";
-const endpoint="https://bsc-dataseed.bnbchain.org";
+export const RPC_ENDPOINTS=Object.freeze(["https://bsc-dataseed.bnbchain.org","https://bsc-dataseed-public.bnbchain.org","https://bsc-dataseed.defibit.io"]);
 export function address(a){if(typeof a!=="string"||!/^0x[0-9a-f]{40}$/i.test(a)||/^0x0{40}$/i.test(a))throw Error("Invalid address");return a.toLowerCase()}
-export async function rpc(method,params){
- if(!["eth_chainId","eth_getCode","eth_call","eth_estimateGas"].includes(method))throw Error("Read-only methods only");
- const res=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:AbortSignal.timeout(12000)});
- const j=await res.json();if(!res.ok||j.error||typeof j.result!=="string")throw Error("RPC request failed");return j.result;
+const READ_METHODS=new Set(["eth_chainId","eth_getCode","eth_call","eth_estimateGas"]);
+export function makeRpc({endpoints=RPC_ENDPOINTS,fetcher=(...args)=>fetch(...args),timeout=8000}={}){
+ async function request(url,method,params){
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
+  try{
+   const res=await fetcher(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:controller.signal});
+   if(!res.ok)throw Error("RPC HTTP failure");
+   const j=await res.json();if(j?.jsonrpc!=="2.0"||j.id!==1)throw Error("Invalid RPC envelope");
+   if(j.error){const e=Error("RPC call rejected: "+String(j.error.message||"unknown").slice(0,150));e.rejected=true;throw e;}
+   if(typeof j.result!=="string")throw Error("Invalid RPC result");
+   return j.result;
+  }finally{clearTimeout(timer);}
+ }
+ return async(method,params)=>{
+  if(!READ_METHODS.has(method))throw Error("Read-only methods only");
+  for(const url of endpoints){
+   try{
+    if(BigInt(await request(url,"eth_chainId",[]))!==56n)throw Error("Wrong network");
+    return method==="eth_chainId"?"0x38":await request(url,method,params);
+   }catch(e){if(e.rejected&&method!=="eth_chainId")throw e;}
+  }
+  throw Error("All configured BNB RPC endpoints unavailable; retry later");
+ };
 }
+export const rpc=makeRpc();
 export async function verifyAgent(holder,call=rpc){
  const a=address(holder);
  if(BigInt(await call("eth_chainId",[]))!==56n)throw Error("Wrong network");
