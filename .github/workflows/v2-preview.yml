@@ -1,0 +1,19 @@
+name: V2 preview validation
+on:
+  push:
+    branches: [v2-dashboard-readiness]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check web/app.mjs
+      - run: node --test web/*.test.mjs
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+      - run: forge build
