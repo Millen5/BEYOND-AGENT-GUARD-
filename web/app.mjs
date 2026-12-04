@@ -11,12 +11,12 @@ for(const id of ["from","to","value","data","limit","allow"])el(id).addEventList
 
 import {assessAgentTransaction} from "./agent.mjs";
 import {previewReceipt} from "./receipt-preview.mjs";
-import {unsignedReceipt,pollReceipt} from "./receipt-recording.mjs";
+import {unsignedReceipt,pollReceipt,preflightReceipt} from "./receipt-recording.mjs";
 let trackingGeneration=0;
 let revision=0;
 let pendingReceipt=null;
 let preparedReceipt=null;
-function clearReceipt(){trackingGeneration++;el("unsignedTx").textContent="";el("receiptTracking").hidden=true;el("existingHash").value="";el("trackingStatus").textContent="";pendingReceipt=null;preparedReceipt=null;if(el("copyPrepared"))el("copyPrepared").hidden=true;if(el("copyStatus"))el("copyStatus").textContent="";if(el("prepareReceipt"))el("prepareReceipt").disabled=true;if(el("receiptStatus"))el("receiptStatus").textContent="";}
+function clearReceipt(){trackingGeneration++;el("receiptPreflight").hidden=true;el("preflightStatus").textContent="";el("unsignedTx").textContent="";el("receiptTracking").hidden=true;el("existingHash").value="";el("trackingStatus").textContent="";pendingReceipt=null;preparedReceipt=null;if(el("copyPrepared"))el("copyPrepared").hidden=true;if(el("copyStatus"))el("copyStatus").textContent="";if(el("prepareReceipt"))el("prepareReceipt").disabled=true;if(el("receiptStatus"))el("receiptStatus").textContent="";}
 for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{revision++;clearReceipt()});
 el("full").addEventListener("click",()=>action("full","fullresult",async()=>{clearReceipt();const current=revision;const t=tx();const r=await assessAgentTransaction(t,{maxNativeWei:el("limit").value.trim(),allowedDestinations:el("allow").value.split(",").map(x=>x.trim()).filter(Boolean).map(address)});let eligible=null;let preview="Receipt preview unavailable.";try{const p=await previewReceipt(r);eligible=p;preview="UNSIGNED RECEIPT PREVIEW\nHolder: "+p.holder+"\nRisk: "+p.risk+"/3\nMethod: "+p.method+"\nNo on-chain recording or execution authorized.";}catch{}if(current!==revision||JSON.stringify(t)!==JSON.stringify(tx()))return "Inputs changed. Run assessment again.";pendingReceipt=eligible;if(el("prepareReceipt"))el("prepareReceipt").disabled=!eligible;return ["SECURITY ASSESSMENT", "Decision: "+r.assessment.decision, "Risk: "+r.assessment.report.risk+"/3", "Identity: "+r.identity.status, "Simulation: "+r.simulation.status, "Policy violations: "+r.assessment.violations.length, ...r.assessment.violations, "Manual review required. No execution authorized.", "Receipt digest: "+r.evidence.digest, "Receipt: local self-attested; not recorded on-chain.", "Simulation does not guarantee safety.",preview].join("\n")}));
 for(const id of ["from","to","value","data","limit","allow"])el(id).addEventListener("input",()=>{el("fullresult").textContent=""});
@@ -51,14 +51,22 @@ if(el("refreshCount"))el("refreshCount").addEventListener("click",()=>action("re
 }));
 
 if(el("prepareReceipt"))el("prepareReceipt").addEventListener("click",()=>action("prepareReceipt","receiptStatus",async()=>{
- trackingGeneration++;preparedReceipt=null;el("unsignedTx").textContent="";el("receiptTracking").hidden=true;el("existingHash").value="";el("trackingStatus").textContent="";el("copyPrepared").hidden=true;el("copyStatus").textContent="";
+ trackingGeneration++;preparedReceipt=null;el("receiptPreflight").hidden=true;el("preflightStatus").textContent="";el("unsignedTx").textContent="";el("receiptTracking").hidden=true;el("existingHash").value="";el("trackingStatus").textContent="";el("copyPrepared").hidden=true;el("copyStatus").textContent="";
  const p=pendingReceipt,current=revision;if(!p)throw Error("Run eligible assessment first");
  const identity=await verifyAgent(p.holder);if(!identity.hasAgentId)throw Error("Agent ID required");
  if(current!==revision||p!==pendingReceipt)throw Error("Assessment changed");
- const u=unsignedReceipt(p);preparedReceipt=p;el("copyPrepared").hidden=false;el("unsignedTx").textContent="UNSIGNED CALL DATA — NOT AUTHORIZED FOR EXECUTION\n"+JSON.stringify(u,null,2);el("receiptTracking").hidden=false;
+ const u=unsignedReceipt(p);preparedReceipt=p;el("copyPrepared").hidden=false;el("unsignedTx").textContent="UNSIGNED CALL DATA — NOT AUTHORIZED FOR EXECUTION\n"+JSON.stringify(u,null,2);el("receiptTracking").hidden=false;el("receiptPreflight").hidden=false;
  return ["UNSIGNED SECURITY RECEIPT","Contract: 0x2841B46a87189676DF8A62F763149f318f350887","Holder: "+p.holder,"Digest: "+p.digest,"Risk: "+p.risk,"Native value: 0 BNB","Method: "+p.method,"Preview only. No transaction sent; recording disabled in V2."].join("\n");
 }));
 el("copyPrepared").addEventListener("click",async()=>{const p=preparedReceipt;if(!p||p!==pendingReceipt)return;try{await navigator.clipboard.writeText(p.digest);if(p===preparedReceipt)el("copyStatus").textContent="Digest copied.";}catch{if(p===preparedReceipt)el("copyStatus").textContent="Copy digest manually from the preview.";}});
+el("preflightReceipt").addEventListener("click",async()=>{
+ const p=preparedReceipt,started=revision;
+ if(!p)return;const button=el("preflightReceipt"),out=el("preflightStatus");
+ button.disabled=true;out.textContent="Checking receipt call and estimated gas without signing…";
+ try{const result=await preflightReceipt(p);if(p===preparedReceipt&&started===revision)out.textContent=JSON.stringify(result,null,2);}
+ catch(e){if(p===preparedReceipt&&started===revision)out.textContent="Preflight failed: "+e.message;}
+ finally{button.disabled=false;}
+});
 el("existingHash").addEventListener("input",()=>{trackingGeneration++;el("trackingStatus").textContent="Hash changed. Track again.";});
 el("stopTracking").addEventListener("click",()=>{trackingGeneration++;el("trackingStatus").textContent="Tracking stopped.";});
 el("trackReceipt").addEventListener("click",async()=>{
