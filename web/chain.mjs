@@ -3,7 +3,7 @@ export const REGISTRY="0x60b9262456de011f7d15a54cdd8c48baaa8b022f";
 export const RPC_ENDPOINTS=Object.freeze(["https://bsc-dataseed.bnbchain.org","https://bsc-dataseed-public.bnbchain.org","https://bsc-dataseed.defibit.io"]);
 export function address(a){if(typeof a!=="string"||!/^0x[0-9a-f]{40}$/i.test(a)||/^0x0{40}$/i.test(a))throw Error("Invalid address");return a.toLowerCase()}
 const OBJECT_METHODS=new Set(["eth_getTransactionReceipt","eth_getTransactionByHash","eth_getBlockByNumber"]);
-const READ_METHODS=new Set(["eth_chainId","eth_getCode","eth_call","eth_estimateGas","eth_blockNumber",...OBJECT_METHODS]);
+const READ_METHODS=new Set(["eth_chainId","eth_getCode","eth_call","eth_estimateGas","eth_gasPrice","eth_getBalance","eth_blockNumber",...OBJECT_METHODS]);
 export function makeRpc({endpoints=RPC_ENDPOINTS,fetcher=(...args)=>fetch(...args),timeout=8000}={}){
  async function request(url,method,params){
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);
